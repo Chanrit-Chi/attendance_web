@@ -1,0 +1,35 @@
+@auth_token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpdkBnbWFpbC5jb20iLCJpYXQiOjE3NTU0MDc4MzUsImV4cCI6MTc1NTQ5NDIzNX0.3aS1iIZDUmrcGgNYuhNz6VKUZ5UXsr_MLmK2fxcsTvI
+
+### Authentication
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "iv@gmail.com",
+  "password": "12345"
+}
+
+
+### Test provided token (direct requests)
+GET http://localhost:8080/api/users/me
+Authorization: Bearer {{auth_token}}
+
+### create user
+POST http://localhost:8080/api/users
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "email": "test@gmail.com",
+  "password": "12345",
+  "name": "myTest"
+}
+
+
+### Sample Protected Endpoint
+GET http://localhost:8080/api/protected
+Authorization: Bearer {{auth_token}}
+
+### Logout
+POST http://localhost:8080/logout
+Authorization: Bearer {{auth_token}}
