@@ -14,4 +14,7 @@ interface StudentRepository : JpaRepository<Student, Long> {
     fun findByUserName(@Param("name") name: String): List<Student>
 
     fun existsByUser(savedUser: User): Boolean
+
+    // Added: derived query to find student by the user's id
+    fun findByUserId(userId: Long): Student?
 }

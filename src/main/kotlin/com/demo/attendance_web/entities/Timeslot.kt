@@ -26,3 +26,5 @@ data class Timeslot(
     val startTime: LocalTime,
     val endTime: LocalTime
 )
+
+enum class session
