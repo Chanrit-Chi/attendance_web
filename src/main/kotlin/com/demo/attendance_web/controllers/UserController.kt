@@ -37,6 +37,7 @@ class UserController {
 
     //Get Active User
     @GetMapping("/active")
+
     fun getActiveUsers(): List<User> {
         return userRepository.findByActiveTrue()
     }

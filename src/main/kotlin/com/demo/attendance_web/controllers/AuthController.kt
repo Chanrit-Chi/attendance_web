@@ -24,17 +24,21 @@ import kotlin.text.matches
 
 data class AuthRequest(val email: String, val password: String)
 data class AuthResponse(val token: String)
-data class RegisterRequest(
+data class RegisterStep1Request(
     val name: String,
     val email: String,
     val password: String,
-    val securityQuestion: String,
-    val securityAnswer: String,
     val roles: UserRole,
     val groupId: Long? = null // Only required for students
 )
+data class RegisterStep2Request(
+    val userId: Long,
+    val securityQuestion: String,
+    val securityAnswer: String
+)
 data class PasswordResetRequest(val email: String)
 data class PasswordResetWithAnswer(val email: String, val securityAnswer: String, val newPassword: String)
+data class VerifySecurityAnswerRequest(val email: String, val securityAnswer: String)
 
 @RestController
 @RequestMapping("/api/auth")
@@ -68,8 +72,11 @@ class AuthController(
     }
 
 
-    @PostMapping("/register")
-    fun register(@RequestBody request: RegisterRequest): ResponseEntity<Any> {
+    @PostMapping("/register/step1")
+    fun registerStep1(@RequestBody request: RegisterStep1Request): ResponseEntity<Any> {
+        if (request.password.length !in 3..32) {
+            return ResponseEntity.badRequest().body("Password length must be between 3 and 32 characters")
+        }
         if (userRepository.findByEmail(request.email) != null) {
             return ResponseEntity.badRequest().body("Email already registered")
         }
@@ -77,12 +84,11 @@ class AuthController(
             name = request.name,
             email = request.email,
             passwordHash = passwordEncoder.encode(request.password),
-            securityQuestion = request.securityQuestion,
-            securityAnswerHash = passwordEncoder.encode(request.securityAnswer),
+            securityQuestion = "", // will be set in step2
+            securityAnswerHash = "",
             roles = request.roles
         )
         userRepository.save(user)
-        // Create role-specific entity
         when (user.roles) {
             UserRole.STUDENT -> {
                 val group = request.groupId?.let { groupRepository.findById(it).orElse(null) }
@@ -102,10 +108,29 @@ class AuthController(
         val response = mapOf(
             "token" to token,
             "userId" to user.id.toString(),
-            "displayName" to user.name
+            "displayName" to user.name,
+            "next" to "set-security-question"
         )
         return ResponseEntity.ok(response)
     }
+
+    @PostMapping("/register/step2")
+    fun registerStep2(@RequestBody request: RegisterStep2Request): ResponseEntity<Any> {
+//        if (request.securityQuestion.length !in 3..32) {
+//            return ResponseEntity.badRequest().body("Security question length must be between 3 and 32 characters")
+//        }
+        if (request.securityAnswer.length < 3) {
+            return ResponseEntity.badRequest().body("Security answer must be at least 3 characters")
+        }
+        val user = userRepository.findById(request.userId).orElse(null)
+            ?: return ResponseEntity.badRequest().body("User not found")
+        user.securityQuestion = request.securityQuestion
+        user.securityAnswerHash = passwordEncoder.encode(request.securityAnswer)
+        userRepository.save(user)
+        return ResponseEntity.ok(mapOf("message" to "Sign up completed"))
+    }
+
+
 
     //reset password request
     @PostMapping("/security-question")
@@ -113,6 +138,16 @@ class AuthController(
         return try {
             val question = authService.requestPasswordReset(request.email)
             mapOf("securityQuestion" to question)
+        } catch (e: Exception) {
+            mapOf("error" to (e.message ?: "t error"))
+        }
+    }
+
+    @PostMapping("/verify-security-answer")
+    fun verifySecurityAnswer(@RequestBody request: VerifySecurityAnswerRequest): Map<String, String> {
+        return try {
+            val valid = authService.verifySecurityAnswer(request.email, request.securityAnswer)
+            mapOf("valid" to valid.toString())
         } catch (e: Exception) {
             mapOf("error" to (e.message ?: "Unknown error"))
         }
