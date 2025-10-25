@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse
 import com.demo.attendance_web.service.CustomUserDetailsService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.Customizer
@@ -17,6 +18,7 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 
 @Configuration
+@EnableMethodSecurity
 class SecurityConfig(
     private val jwtAuthFilter: JwtAuthFilter,
     private val customUserDetailsService: CustomUserDetailsService
@@ -28,8 +30,8 @@ class SecurityConfig(
             .authorizeHttpRequests {
                 // Permit all authentication endpoints
                 it.requestMatchers("/api/auth/**").permitAll()
-                // Permit attendance marking for testing
-//                it.requestMatchers(org.springframework.http.HttpMethod.POST, "/api/attendance/mark").permitAll()
+                // Allow authenticated users to access dashboard endpoints (method-level @PreAuthorize will enforce roles)
+                it.requestMatchers("/dashboard/**").authenticated()
                 // Require authentication for all other /api/** endpoints
                 it.requestMatchers("/api/**").authenticated()
             }
